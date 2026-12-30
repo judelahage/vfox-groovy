@@ -16,7 +16,9 @@ sudo ln -s /usr/lib/jvm/java-21-openjdk-amd64 /usr/lib/jvm/default-java
 
 ## `Invalid Groovy version`
 
-插件只接受 `vfox search groovy` 列出的版本名，例如 `4.0.22` 或 `6.0.0-RC-1`。`vfox install groovy@latest` 也能用：vfox 会把 `latest` 换成 `vfox search groovy` 列出的第一个名字，即归档中最高的版本（包括预发布版），并打印 `Using latest version: <版本名>`，然后安装该版本。其他词，例如 `../4.0.22` 或 `4..0`，都不是版本名：请用 `vfox search groovy` 查看，并复制其中的名字。
+请从 `vfox search groovy` 的列表中复制完整的版本名，例如 `4.0.22` 或 `6.0.0-RC-1`。插件会拒绝 `../4.0.22` 或 `4..0` 这样的名字。
+
+运行 `vfox install groovy@latest` 时，vfox 会选取列表中的第一个名字，并打印 `Using latest version: <版本名>`。正式版排在预发布版之前，因此即使预发布版的版本号更高，`latest` 也会选择最新的正式版。
 
 ## `is not a listed release`
 

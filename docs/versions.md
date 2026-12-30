@@ -2,7 +2,7 @@
 
 [中文](zh-CN/versions.md) | [English](versions.md)
 
-`vfox search groovy` lists every release the Apache archive holds for Groovy, newest first. The list comes from the archive's index at `https://archive.apache.org/dist/groovy/`, so it includes releases that are no longer on the main download page.
+`vfox search groovy` lists releases (including incubator releases) first, then pre-releases. Each group runs from newest to oldest. The list comes from the Apache archive at `https://archive.apache.org/dist/groovy/`, so it includes versions that are no longer on the main download page.
 
 ```bash
 vfox search groovy
@@ -19,7 +19,7 @@ A version is named the way Apache names its release directory:
 | Alpha, beta, release candidate | `5.0.0-alpha-10`, `6.0.0-beta-3`, `6.0.0-RC-1` | `pre-release` |
 | Incubator release | `2.4.5-incubating` | `incubating` |
 
-The versions are sorted by their numbers, then by their stage, then by the build number after the stage: `6.0.0` comes before `6.0.0-RC-3`, which comes before `6.0.0-RC-1`, and `5.0.0-alpha-10` comes before `5.0.0-alpha-2`.
+Within each group, versions sort by number, then by stage, then by the build number after the stage. For example, `6.0.0-RC-3` comes before `6.0.0-RC-1` and `5.0.0-alpha-10` comes before `5.0.0-alpha-2`.
 
 Pre-releases can be installed like any other version, so `vfox install groovy@6.0.0-RC-1` works. Use `vfox use groovy@4` only where it matches what you want: vfox's fuzzy matching picks an installed version of the major.
 
@@ -48,4 +48,4 @@ If the digest request gets a 404, vfox treats the release as one without a diges
 
 `vfox install` refuses names the archive could not hold, such as `../4.0.22` or `4..0`, without sending a request. It also refuses a name that the release index does not list, such as `4`, `6.0` or `9.9.9`: the install reads the index first and stops with `is not a listed release` before anything is downloaded. Copy a full name from `vfox search groovy`. See [troubleshooting](troubleshooting.md).
 
-`latest` is not refused. Before the plugin runs, vfox replaces it with the first name that `vfox search groovy` lists, so `vfox install groovy@latest` installs the highest version the archive lists, and that can be a pre-release.
+`vfox install groovy@latest` installs the first version in `vfox search groovy`. If the newest release is `6.0.2`, it stays first even when `7.0.0-alpha-1` is available. To install the alpha, run `vfox install groovy@7.0.0-alpha-1`.

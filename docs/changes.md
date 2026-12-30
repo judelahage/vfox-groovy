@@ -8,6 +8,7 @@ New entries go under *Unreleased*. When a version is released, its entries move 
 
 ### Fixed
 
+- `vfox install groovy@latest` could install a pre-release such as `7.0.0-alpha-1` ahead of `6.0.2`. `vfox search groovy` now lists releases first. Pre-releases remain available by name.
 - The README, versions, troubleshooting and mirror notes named only 2.4.5-incubating as a release without a SHA-256 digest. 2.4.6 and 2.4.7 have none either; the notes now say so.
 - The troubleshooting and versions notes said that `latest` is not a version. `vfox install groovy@latest` works: vfox replaces `latest` with the first name that `vfox search groovy` lists before the plugin runs. The notes now say so.
 

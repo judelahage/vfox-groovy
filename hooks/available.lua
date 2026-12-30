@@ -14,9 +14,7 @@
 
 local archive_index = require("archive_index")
 
---- Returns every version the Apache archive lists for Groovy, newest first.
---- Pre-releases stay in the list, marked with a note, so that they can be
---- installed as well.
+--- Lists Groovy releases before pre-releases, newest first in each group.
 --- @param ctx table Empty table used as context, for future extension
 --- @return table Descriptions of available versions and accompanying tool descriptions
 function PLUGIN:Available(ctx)

@@ -20,8 +20,7 @@ local util = require("util")
 --- groovy lists, and that an install checks a version against.
 local archive_index = {}
 
---- Returns every version the archive index lists, newest first. Pre-releases
---- stay in the list, marked with a note, so that they can be installed as well.
+--- Returns releases first, then pre-releases, newest first in each group.
 --- An index without any release is an error, not an empty list.
 --- @return table[] Descriptions of available versions: version and note
 function archive_index.versions()
@@ -53,7 +52,13 @@ function archive_index.versions()
     if #versions == 0 then
         error("failed to read the Groovy release index at " .. url .. ": no release is listed")
     end
+    -- vfox 1.1.1 takes the first entry as @latest, even across major versions.
     table.sort(versions, function(a, b)
+        local a_pre = a.note == "pre-release"
+        local b_pre = b.note == "pre-release"
+        if a_pre ~= b_pre then
+            return not a_pre
+        end
         return util.compare(a.version, b.version) > 0
     end)
     return versions

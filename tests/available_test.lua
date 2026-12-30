@@ -30,6 +30,8 @@ local INDEX = [[
 <a href="5.0.0-alpha-2/">5.0.0-alpha-2/</a>
 <a href="6.0.0-RC-1/">6.0.0-RC-1/</a>
 <a href="6.0.0/">6.0.0/</a>
+<a href="6.0.2/">6.0.2/</a>
+<a href="7.0.0-alpha-1/">7.0.0-alpha-1/</a>
 <a href="KEYS">KEYS</a>
 <a href="geb/">geb/</a>
 </pre></body></html>
@@ -71,13 +73,17 @@ assert(
     "expected the archive index, got " .. tostring(requests[1])
 )
 
+-- vfox uses the first entry for @latest, even when a higher major has
+-- only a pre-release. Keep all pre-releases available by name.
 local want = {
+    { version = "6.0.2", note = "" },
     { version = "6.0.0", note = "" },
+    { version = "2.4.21", note = "" },
+    { version = "2.4.5-incubating", note = "incubating" },
+    { version = "7.0.0-alpha-1", note = "pre-release" },
     { version = "6.0.0-RC-1", note = "pre-release" },
     { version = "5.0.0-alpha-10", note = "pre-release" },
     { version = "5.0.0-alpha-2", note = "pre-release" },
-    { version = "2.4.21", note = "" },
-    { version = "2.4.5-incubating", note = "incubating" },
 }
 assert(#versions == #want, ("expected %d versions, got %d"):format(#want, #versions))
 for i, item in ipairs(want) do

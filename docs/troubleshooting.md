@@ -16,7 +16,9 @@ sudo ln -s /usr/lib/jvm/java-21-openjdk-amd64 /usr/lib/jvm/default-java
 
 ## `Invalid Groovy version`
 
-The plugin takes the names `vfox search groovy` lists, such as `4.0.22` or `6.0.0-RC-1`. `vfox install groovy@latest` also works: vfox replaces `latest` with the first name that `vfox search groovy` lists, which is the highest version the archive lists, pre-releases included, and prints `Using latest version: <name>` before it installs that name. Other words, such as `../4.0.22` or `4..0`, are not versions: use `vfox search groovy` and copy a name from it.
+Copy a full name from `vfox search groovy`, such as `4.0.22` or `6.0.0-RC-1`. The plugin rejects names such as `../4.0.22` and `4..0`.
+
+For `vfox install groovy@latest`, vfox takes the first name in the list and prints `Using latest version: <name>`. Releases come before pre-releases, so `latest` selects the newest release even when a pre-release has a higher version number.
 
 ## `is not a listed release`
 
