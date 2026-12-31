@@ -29,6 +29,7 @@ end
 -- to the names of its entries. Paths are compared with forward slashes.
 local files = {}
 local dirs = {}
+local symlinks = {}
 -- The launchers that may run. On Unix the plugin asks the shell with test -x,
 -- which answers yes only for a file that exists and has the execute bit.
 local runnable = {}
@@ -59,9 +60,13 @@ io.popen = function(command)
         end
     else
         local dir = command:match("'([^']+)'") or command:match('"([^"]+)"')
-        local names = dirs[norm(dir or "")] or {}
+        local path = norm(dir or ""):gsub("/+$", "")
+        local names = dirs[path] or dirs[norm(dir or "")] or {}
         local newline = RUNTIME.osType == "windows" and "\r\n" or "\n"
         for _, name in ipairs(names) do
+            if command:match("^ls %-1p ") and dirs[path .. "/" .. name] and not symlinks[path .. "/" .. name] then
+                name = name .. "/"
+            end
             output = output .. name .. newline
         end
     end
@@ -86,6 +91,9 @@ local function reset()
     for key in pairs(dirs) do
         dirs[key] = nil
     end
+    for key in pairs(symlinks) do
+        symlinks[key] = nil
+    end
     for key in pairs(runnable) do
         runnable[key] = nil
     end
@@ -100,6 +108,7 @@ end
 -- Makes a Groovy SDK at home: its launcher, which can run, and a core jar in
 -- folder (lib by default) with the module jars that ship beside it, which do not count.
 local function sdk(home, version, launcher, folder, jar)
+    dirs[norm(home)] = { "bin", folder or "lib" }
     local launcher_path = norm(home .. "/bin/" .. (launcher or "groovy"))
     files[launcher_path] = true
     runnable[launcher_path] = true
@@ -147,6 +156,21 @@ listing("/home/u/.sdkman/candidates/groovy", { "4.0.22", "current" })
 sdk("/home/u/.sdkman/candidates/groovy/4.0.22", "4.0.22")
 sdk("/home/u/.sdkman/candidates/groovy/current", "4.0.22")
 check("SDKMAN with current", "4.0.22|/home/u/.sdkman/candidates/groovy/4.0.22|installed by SDKMAN")
+
+-- A manager can move a version alias after vfox has linked it. Both roots
+-- must choose the real SDK, even if several aliases sort before its name.
+for _, manager in ipairs({ "mise", "asdf" }) do
+    reset()
+    env.HOME = "/home/u"
+    local dir = env.HOME .. (manager == "mise" and "/.local/share/mise" or "/.asdf") .. "/installs/groovy"
+    listing(dir, { "4", "4.0", "4.0.24", "global", "latest" })
+    for _, name in ipairs({ "4", "4.0", "global", "latest" }) do
+        sdk(dir .. "/" .. name, "4.0.24")
+        symlinks[dir .. "/" .. name] = true
+    end
+    sdk(dir .. "/4.0.24", "4.0.24")
+    check(manager .. " aliases", "4.0.24|" .. dir .. "/4.0.24|installed by " .. manager)
+end
 
 -- A folder under a .vfox directory is vfox's own, even when GROOVY_HOME names it.
 reset()

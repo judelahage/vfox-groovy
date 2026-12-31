@@ -112,14 +112,18 @@ end
 --- Lists the entries of dir as full paths, or {} when dir is missing or cannot
 --- be read.
 --- @param dir string|nil
+--- @param real_dirs_only boolean|nil On Unix, omit files and symlinks.
 --- @return string[]
-function detect.list_entries(dir)
+function detect.list_entries(dir, real_dirs_only)
     if dir == nil or dir == "" then
         return {}
     end
     local command
     if is_windows() then
         command = "dir /b " .. shell_quote(dir) .. " 2>nul"
+    elseif real_dirs_only then
+        -- ls -p marks directories with a slash, but not symlinks to them.
+        command = "ls -1p " .. shell_quote(dir .. "/") .. " 2>/dev/null"
     else
         command = "ls -1 " .. shell_quote(dir) .. " 2>/dev/null"
     end
@@ -134,6 +138,9 @@ function detect.list_entries(dir)
     local entries = {}
     for line in output:gmatch("[^\r\n]+") do
         line = trim(line)
+        if real_dirs_only then
+            line = line:match("^(.*)/$") or ""
+        end
         if line ~= "" and line ~= "." and line ~= ".." then
             table.insert(entries, detect.join(dir, line))
         end
@@ -207,7 +214,7 @@ end
 --- Returns the places to look for Groovy SDKs on this platform, each with the
 --- note `vfox link --detect` shows. The mode says how to read a place: "home"
 --- when it is an SDK itself, "children" when each of its entries may be one,
---- and "named" when only the entries whose names start with groovy may be.
+--- "installs" for real child directories, and "named" for entries starting with groovy.
 --- @return table[]
 function detect.candidate_roots()
     local roots = {}
@@ -231,8 +238,8 @@ function detect.candidate_roots()
     else
         local home = os.getenv("HOME") or ""
         add(child(home, ".sdkman", "candidates", "groovy"), "installed by SDKMAN", "children")
-        add(child(home, ".asdf", "installs", "groovy"), "installed by asdf", "children")
-        add(child(home, ".local", "share", "mise", "installs", "groovy"), "installed by mise", "children")
+        add(child(home, ".asdf", "installs", "groovy"), "installed by asdf", "installs")
+        add(child(home, ".local", "share", "mise", "installs", "groovy"), "installed by mise", "installs")
         add("/opt/homebrew/opt/groovy/libexec", "installed by Homebrew", "home")
         add("/usr/local/opt/groovy/libexec", "installed by Homebrew", "home")
         add(child(home, ".linuxbrew", "opt", "groovy", "libexec"), "installed by Homebrew", "home")
@@ -252,8 +259,8 @@ local function homes_under(root)
         return { root.path }
     end
     local homes = {}
-    for _, entry in ipairs(detect.list_entries(root.path)) do
-        if root.mode == "children" or basename(entry):lower():find("^groovy") then
+    for _, entry in ipairs(detect.list_entries(root.path, root.mode == "installs")) do
+        if root.mode ~= "named" or basename(entry):lower():find("^groovy") then
             table.insert(homes, entry)
         end
     end

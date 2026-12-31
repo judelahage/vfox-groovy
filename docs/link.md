@@ -21,7 +21,7 @@ vfox use --global groovy@2.4.21
 ## What it finds
 
 - The `GROOVY_HOME` variable, when it points at an SDK
-- SDKMAN (`~/.sdkman/candidates/groovy`), asdf and mise (`installs/groovy`)
+- SDKMAN (`~/.sdkman/candidates/groovy`), asdf and mise (`installs/groovy`) On Linux and macOS, detection skips symlinks in the asdf and mise install directories so that a moving alias cannot change a linked SDK.
 - Homebrew: `opt/groovy/libexec` under `/opt/homebrew`, `/usr/local` and Linuxbrew
 - The system package: `/usr/share/groovy`, which the Debian and Ubuntu `groovy` package installs
 - Folders in `/opt` and `/usr/local` whose names start with `groovy`

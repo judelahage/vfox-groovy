@@ -21,7 +21,7 @@ vfox use --global groovy@2.4.21
 ## 会查找哪些位置
 
 - `GROOVY_HOME` 变量指向的 SDK
-- SDKMAN（`~/.sdkman/candidates/groovy`）、asdf 和 mise（`installs/groovy`）
+- SDKMAN（`~/.sdkman/candidates/groovy`）、asdf 和 mise（`installs/groovy`） 在 Linux 和 macOS 上，检测会跳过 asdf 和 mise 安装目录中的符号链接，以免别名重新指向其他版本时改变已链接的 SDK。
 - Homebrew：`/opt/homebrew`、`/usr/local` 和 Linuxbrew 下的 `opt/groovy/libexec`
 - 系统软件包：Debian 和 Ubuntu 的 `groovy` 软件包安装的 `/usr/share/groovy`
 - `/opt` 和 `/usr/local` 下名字以 `groovy` 开头的文件夹
