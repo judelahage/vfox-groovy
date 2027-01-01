@@ -109,21 +109,37 @@ local function is_vfox_managed(path)
     return false
 end
 
+--- Resolves a directory's physical path on Unix without requiring realpath
+--- or the GNU-specific readlink -f. A missing or broken link has no home.
+--- @param path string
+--- @return string|nil
+local function physical_home(path)
+    if is_vfox_managed(path) then
+        return nil
+    end
+    local handle = io.popen("CDPATH= cd -P -- " .. shell_quote(path) .. " 2>/dev/null && pwd -P", "r")
+    if not handle then
+        return nil
+    end
+    local output = (handle:read("*a") or ""):gsub("\r?\n$", "")
+    handle:close()
+    if output ~= "" then
+        return output
+    end
+    return nil
+end
+
 --- Lists the entries of dir as full paths, or {} when dir is missing or cannot
 --- be read.
 --- @param dir string|nil
---- @param real_dirs_only boolean|nil On Unix, omit files and symlinks.
 --- @return string[]
-function detect.list_entries(dir, real_dirs_only)
+function detect.list_entries(dir)
     if dir == nil or dir == "" then
         return {}
     end
     local command
     if is_windows() then
         command = "dir /b " .. shell_quote(dir) .. " 2>nul"
-    elseif real_dirs_only then
-        -- ls -p marks directories with a slash, but not symlinks to them.
-        command = "ls -1p " .. shell_quote(dir .. "/") .. " 2>/dev/null"
     else
         command = "ls -1 " .. shell_quote(dir) .. " 2>/dev/null"
     end
@@ -138,9 +154,6 @@ function detect.list_entries(dir, real_dirs_only)
     local entries = {}
     for line in output:gmatch("[^\r\n]+") do
         line = trim(line)
-        if real_dirs_only then
-            line = line:match("^(.*)/$") or ""
-        end
         if line ~= "" and line ~= "." and line ~= ".." then
             table.insert(entries, detect.join(dir, line))
         end
@@ -213,8 +226,9 @@ end
 
 --- Returns the places to look for Groovy SDKs on this platform, each with the
 --- note `vfox link --detect` shows. The mode says how to read a place: "home"
---- when it is an SDK itself, "children" when each of its entries may be one,
---- "installs" for real child directories, and "named" for entries starting with groovy.
+--- when it is an SDK itself, "physical_home" for a home that needs symlink
+--- resolution, "children" when each entry may be an SDK, "installs" for
+--- resolved child directories, and "named" for entries starting with groovy.
 --- @return table[]
 function detect.candidate_roots()
     local roots = {}
@@ -224,7 +238,7 @@ function detect.candidate_roots()
         end
     end
 
-    add(os.getenv("GROOVY_HOME"), "pointed to by GROOVY_HOME", "home")
+    add(os.getenv("GROOVY_HOME"), "pointed to by GROOVY_HOME", is_windows() and "home" or "physical_home")
     if is_windows() then
         local userprofile = os.getenv("USERPROFILE") or ""
         local drive = os.getenv("SystemDrive") or "C:"
@@ -257,10 +271,18 @@ end
 local function homes_under(root)
     if root.mode == "home" then
         return { root.path }
+    elseif root.mode == "physical_home" then
+        local home = physical_home(root.path)
+        return home and { home } or {}
     end
     local homes = {}
-    for _, entry in ipairs(detect.list_entries(root.path, root.mode == "installs")) do
-        if root.mode ~= "named" or basename(entry):lower():find("^groovy") then
+    for _, entry in ipairs(detect.list_entries(root.path)) do
+        if root.mode == "installs" then
+            local home = physical_home(entry)
+            if home then
+                table.insert(homes, home)
+            end
+        elseif root.mode ~= "named" or basename(entry):lower():find("^groovy") then
             table.insert(homes, entry)
         end
     end

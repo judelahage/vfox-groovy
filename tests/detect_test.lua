@@ -53,8 +53,15 @@ end
 -- gives. A listing is read whole, and a read in any other format fails the test.
 io.popen = function(command)
     local launcher = command:match("^test %-x '([^']+)'")
+    local physical = command:match("^CDPATH= cd %-P %-%- '([^']+)'")
     local output = ""
-    if launcher then
+    if physical then
+        local path = norm(physical):gsub("/+$", "")
+        local target = symlinks[path] or path
+        if dirs[target] then
+            output = target .. "\n"
+        end
+    elseif launcher then
         if files[norm(launcher)] and runnable[norm(launcher)] then
             output = "yes\n"
         end
@@ -64,9 +71,6 @@ io.popen = function(command)
         local names = dirs[path] or dirs[norm(dir or "")] or {}
         local newline = RUNTIME.osType == "windows" and "\r\n" or "\n"
         for _, name in ipairs(names) do
-            if command:match("^ls %-1p ") and dirs[path .. "/" .. name] and not symlinks[path .. "/" .. name] then
-                name = name .. "/"
-            end
             output = output .. name .. newline
         end
     end
@@ -166,11 +170,40 @@ for _, manager in ipairs({ "mise", "asdf" }) do
     listing(dir, { "4", "4.0", "4.0.24", "global", "latest" })
     for _, name in ipairs({ "4", "4.0", "global", "latest" }) do
         sdk(dir .. "/" .. name, "4.0.24")
-        symlinks[dir .. "/" .. name] = true
+        symlinks[dir .. "/" .. name] = dir .. "/4.0.24"
     end
     sdk(dir .. "/4.0.24", "4.0.24")
     check(manager .. " aliases", "4.0.24|" .. dir .. "/4.0.24|installed by " .. manager)
+
+    env.GROOVY_HOME = dir .. "/4.0"
+    check(manager .. " alias in GROOVY_HOME", "4.0.24|" .. dir .. "/4.0.24|pointed to by GROOVY_HOME")
+
+    reset()
+    env.HOME = "/home/u"
+    local external = "/sdks/installed Groovy 4.0.24"
+    listing(dir, { "4.0.24", "broken" })
+    sdk(external, "4.0.24")
+    symlinks[dir .. "/4.0.24"] = external
+    symlinks[dir .. "/broken"] = "/missing"
+    check(manager .. " linked external SDK", "4.0.24|" .. external .. "|installed by " .. manager)
 end
+
+-- A custom manager data directory can be named by GROOVY_HOME directly.
+reset()
+env.GROOVY_HOME = "/data/mise/installs/groovy/4.0/"
+sdk("/data/mise/installs/groovy/4.0", "4.0.24")
+sdk("/data/mise/installs/groovy/4.0.24", "4.0.24")
+symlinks["/data/mise/installs/groovy/4.0"] = "/data/mise/installs/groovy/4.0.24"
+check("explicit custom manager alias", "4.0.24|/data/mise/installs/groovy/4.0.24|pointed to by GROOVY_HOME")
+
+-- Resolving an external alias must not offer vfox's own SDK for linking.
+reset()
+env.HOME = "/home/u"
+env.GROOVY_HOME = "/somewhere/alias"
+sdk("/somewhere/alias", "4.0.24")
+sdk("/home/u/.vfox/groovy/4.0.24", "4.0.24")
+symlinks["/somewhere/alias"] = "/home/u/.vfox/groovy/4.0.24"
+check("alias to vfox-managed SDK", "")
 
 -- A folder under a .vfox directory is vfox's own, even when GROOVY_HOME names it.
 reset()

@@ -153,8 +153,29 @@ jobs:
           vfox add groovy --source "$PWD/groovy-plugin.zip"
           vfox link --detect -y groovy | tee linked.txt
           grep -F "$MISE_DATA_DIR/installs/groovy/4.0.24  (installed by mise)" linked.txt
+
+          # Use a separate vfox home so the explicit alias is tested without
+          # the link created by plain detection.
+          export VFOX_HOME="$PWD/groovy-alias-vfox"
+          vfox add groovy --source "$PWD/groovy-plugin.zip"
+          GROOVY_HOME="$MISE_DATA_DIR/installs/groovy/4.0" vfox link --detect -y groovy | tee alias-linked.txt
+          grep -F "$MISE_DATA_DIR/installs/groovy/4.0.24  (pointed to by GROOVY_HOME)" alias-linked.txt
+
           mise use -g groovy@4.0.25
           alias_dir="$MISE_DATA_DIR/installs/groovy/4"
           test -L "$alias_dir"
           "$alias_dir/bin/groovy" --version | grep -F 'Groovy Version: 4.0.25 '
+          vfox exec groovy@4.0.24 -- groovy --version | grep -F 'Groovy Version: 4.0.24 '
+          unset VFOX_HOME
+          vfox exec groovy@4.0.24 -- groovy --version | grep -F 'Groovy Version: 4.0.24 '
+
+          # A user can also register an SDK outside the installs directory.
+          external_sdk="$MISE_DATA_DIR/installs/groovy/4.0.24"
+          export HOME="$PWD/groovy-linked-home"
+          export MISE_DATA_DIR="$HOME/.local/share/mise"
+          mkdir -p "$HOME"
+          mise link groovy@4.0.24 "$external_sdk"
+          vfox add groovy --source "$PWD/groovy-plugin.zip"
+          vfox link --detect -y groovy | tee external-linked.txt
+          grep -F "$external_sdk  (installed by mise)" external-linked.txt
           vfox exec groovy@4.0.24 -- groovy --version | grep -F 'Groovy Version: 4.0.24 '
